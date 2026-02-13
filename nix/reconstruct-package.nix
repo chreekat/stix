@@ -1,3 +1,8 @@
+# reconstruct-package.nix
+#    :: { pkgs :: Nixpkgs }
+#    -> { treeSha256 :: String, name :: String? }
+#    -> Derivation
+#
 # Reconstruct a Hackage package source directory from Casa blobs.
 #
 # Given a pantry tree SHA256, this:

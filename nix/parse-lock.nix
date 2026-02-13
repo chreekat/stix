@@ -1,10 +1,16 @@
-# Parse a stack.yaml.lock JSON file and extract structured data.
+# parse-lock.nix
+#    :: { lockFile :: Path }
+#    -> { snapshot :: { url :: String, sha256 :: String, size :: Int }
+#       , packages :: [ { name :: String
+#                       , version :: String
+#                       , cabalSha256 :: String
+#                       , cabalSize :: Int
+#                       , treeSha256 :: String
+#                       , treeSize :: Int
+#                       } ]
+#       }
 #
-# Input: { lockFile = ./path/to/stack-lock.json; }
-# Output: {
-#   snapshot = { url, sha256, size };
-#   packages = [ { name, version, cabalSha256, cabalSize, treeSha256, treeSize } ... ];
-# }
+# Parse a stack.yaml.lock JSON file and extract structured data.
 
 { lockFile }:
 

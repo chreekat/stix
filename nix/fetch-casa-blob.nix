@@ -1,3 +1,5 @@
+# fetchUrl :: { fetchurl :: Fetcher } -> { sha256 :: String } -> Derivation
+#
 # Fetch a blob from Casa (Content-Addressable Storage Archive) by its SHA256 hash.
 #
 # Casa stores every Hackage package's individual files and pantry tree manifests,
