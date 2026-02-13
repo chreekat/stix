@@ -1,0 +1,67 @@
+# stack-lock justfile
+# Run `just` to see available recipes
+
+# Default: run all tests
+default: test
+
+# Run all tests (Haskell + Nix)
+test: test-hs test-nix
+
+# Run Haskell tests
+test-hs:
+    cabal test all
+
+# Run Nix tests
+test-nix:
+    @echo "Running parse-lock-test.nix..."
+    @nix-instantiate --eval nix/tests/parse-lock-test.nix --strict
+    @echo "Running parse-lock-edge-cases-test.nix..."
+    @nix-instantiate --eval nix/tests/parse-lock-edge-cases-test.nix --strict
+    @echo "All Nix tests passed!"
+
+# Build all Haskell components
+build:
+    cabal build all
+
+# Run the parse-pantry-tree CLI on a file
+parse-tree file:
+    cabal run parse-pantry-tree < {{file}}
+
+# Fetch a tree blob from Casa and parse it
+fetch-tree sha256:
+    curl -s "https://casa.stackage.org/{{sha256}}" | cabal run parse-pantry-tree
+
+# Clean build artifacts
+clean:
+    cabal clean
+    rm -rf dist-newstyle
+
+# Format all code (Haskell + Nix)
+fmt: fmt-hs fmt-nix
+
+# Format Haskell code
+fmt-hs:
+    fourmolu --mode inplace src app tests
+
+# Format Nix code
+fmt-nix:
+    find nix -name '*.nix' -exec nixfmt {} \;
+
+# Check all formatting
+fmt-check: fmt-check-hs fmt-check-nix
+
+# Check Haskell code formatting
+fmt-check-hs:
+    fourmolu --mode check src app tests
+
+# Check Nix code formatting
+fmt-check-nix:
+    find nix -name '*.nix' -exec nixfmt --check {} \;
+
+# Start a cabal repl with the library
+repl:
+    cabal repl stack-lock
+
+# Start a nix repl with the parser loaded
+repl-nix:
+    nix repl --expr 'let parseLock = import ./nix/parse-lock.nix; in { inherit parseLock; }'
