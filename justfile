@@ -23,6 +23,8 @@ test-nix:
 test-nix-network:
     @echo "Running reconstruct-package-test.nix (fetches from Casa)..."
     nix-build nix/tests/reconstruct-package-test.nix
+    @echo "Running build-stack-project-test.nix (builds with extra-deps from Casa)..."
+    nix-build nix/tests/build-stack-project-test.nix
     @echo "Network tests passed!"
 
 # Run all tests including network tests
