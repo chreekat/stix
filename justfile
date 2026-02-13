@@ -11,13 +11,22 @@ test: test-hs test-nix
 test-hs:
     cabal test all
 
-# Run Nix tests
+# Run Nix tests (offline, fast)
 test-nix:
     @echo "Running parse-lock-test.nix..."
     @nix-instantiate --eval nix/tests/parse-lock-test.nix --strict
     @echo "Running parse-lock-edge-cases-test.nix..."
     @nix-instantiate --eval nix/tests/parse-lock-edge-cases-test.nix --strict
     @echo "All Nix tests passed!"
+
+# Run Nix integration tests (requires network, slower)
+test-nix-network:
+    @echo "Running reconstruct-package-test.nix (fetches from Casa)..."
+    nix-build nix/tests/reconstruct-package-test.nix
+    @echo "Network tests passed!"
+
+# Run all tests including network tests
+test-all: test test-nix-network
 
 # Build all Haskell components
 build:
