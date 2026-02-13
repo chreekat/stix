@@ -1,5 +1,5 @@
 # reconstruct-package.nix
-#    :: { pkgs :: Nixpkgs }
+#    :: { fetchurl, runCommand, haskellPackages }
 #    -> { treeSha256 :: String, name :: String? }
 #    -> Derivation
 #
@@ -12,17 +12,15 @@
 # 4. Fetches each file blob from Casa (FOD per file)
 # 5. Assembles everything into a source directory
 #
-# IFD USAGE (to be eliminated in Milestone 6 with RFC 92):
+# IFD USAGE (to be eliminated with RFC 92):
 # - callCabal2nix: parses .cabal file at eval time
 # - builtins.readFile treeJson: reads parsed manifest at eval time
 #
-# Usage:
-#   reconstructPackage {
-#     treeSha256 = "7b4daa...";
-#     name = "configurator-pg-0.2.11";
-#   }
-#
-{ pkgs }:
+{
+  fetchurl,
+  runCommand,
+  haskellPackages,
+}:
 
 {
   treeSha256,
@@ -30,16 +28,16 @@
 }:
 
 let
-  fetchCasaBlob = import ./fetch-casa-blob.nix { inherit (pkgs) fetchurl; };
+  fetchCasaBlob = import ./fetch-casa-blob.nix { inherit fetchurl; };
 
   # Step 1: Fetch the tree blob
   treeBlob = fetchCasaBlob { sha256 = treeSha256; };
 
   # Step 2: Parse the tree blob to JSON
   # NOTE: callCabal2nix uses IFD (reads .cabal at eval time)
-  parsePantryTree = pkgs.haskellPackages.callCabal2nix "stack-lock" ./.. { };
+  parsePantryTree = haskellPackages.callCabal2nix "stack-lock" ./.. { };
 
-  treeJson = pkgs.runCommand "tree-manifest-${builtins.substring 0 12 treeSha256}.json" { } ''
+  treeJson = runCommand "tree-manifest-${builtins.substring 0 12 treeSha256}.json" { } ''
     ${parsePantryTree}/bin/parse-pantry-tree < ${treeBlob} > $out
   '';
 
@@ -75,7 +73,7 @@ let
     copyCommands;
 
 in
-pkgs.runCommand name { } ''
+runCommand name { } ''
   mkdir -p $out
   ${assembleScript}
 ''
