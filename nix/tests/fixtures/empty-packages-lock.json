@@ -1,0 +1,13 @@
+{
+  "packages": [],
+  "snapshots": [
+    {
+      "completed": {
+        "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "size": 99999,
+        "url": "https://example.com/snapshot.yaml"
+      },
+      "original": "lts-1.0"
+    }
+  ]
+}
