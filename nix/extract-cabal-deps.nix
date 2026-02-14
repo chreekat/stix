@@ -8,12 +8,29 @@
 #       , testHaskellDepends :: [String]
 #       , benchmarkHaskellDepends :: [String]
 #       , setupHaskellDepends :: [String]
+#       , librarySystemDepends :: [String]
+#       , libraryPkgconfigDepends :: [String]
+#       , executableSystemDepends :: [String]
+#       , executablePkgconfigDepends :: [String]
+#       , libraryToolDepends :: [String]
+#       , executableToolDepends :: [String]
 #       }
 #
 # Extract dependency information from a Haskell package source.
 #
 # This runs cabal2nix to generate a .nix file, then imports it with mock
 # dependencies to capture the dependency names without resolving them.
+#
+# HACK: We use a mock mkDerivation that just returns its arguments, and
+# mock package arguments that are just their own names as strings. This
+# lets us "call" the generated function and capture the dependency lists
+# as strings rather than actual derivations.
+#
+# This approach is fragile and relies on cabal2nix's output format being
+# stable. A cleaner solution would be a dedicated cabal-to-json tool that
+# parses .cabal files directly. The Cabal library can do this, but would
+# require a Haskell tool (adding build complexity). For now, this hack
+# works and avoids adding more Haskell tooling to the build.
 #
 # IFD USAGE:
 # - Runs cabal2nix (derivation)
@@ -26,6 +43,7 @@
   lib,
   runCommand,
   cabal2nix,
+  glibcLocales,
 }:
 
 { src, name }:
@@ -38,6 +56,10 @@ let
         nativeBuildInputs = [ cabal2nix ];
         preferLocalBuild = true;
         allowSubstitutes = false;
+        # Set locale for Unicode support in cabal files
+        LANG = "en_US.UTF-8";
+        LC_ALL = "en_US.UTF-8";
+        LOCALE_ARCHIVE = "${glibcLocales}/lib/locale/locale-archive";
       }
       ''
         cabal2nix ${src} > $out
@@ -97,10 +119,19 @@ in
 {
   pname = capturedAttrs.pname or name;
   version = capturedAttrs.version or "0";
+  # Haskell dependencies
   libraryHaskellDepends = extractDeps "libraryHaskellDepends";
   executableHaskellDepends = extractDeps "executableHaskellDepends";
   testHaskellDepends = extractDeps "testHaskellDepends";
   benchmarkHaskellDepends = extractDeps "benchmarkHaskellDepends";
   setupHaskellDepends = extractDeps "setupHaskellDepends";
+  # System/native dependencies
+  librarySystemDepends = extractDeps "librarySystemDepends";
+  libraryPkgconfigDepends = extractDeps "libraryPkgconfigDepends";
+  executableSystemDepends = extractDeps "executableSystemDepends";
+  executablePkgconfigDepends = extractDeps "executablePkgconfigDepends";
+  # Build tool dependencies (happy, alex, c2hs, etc.)
+  libraryToolDepends = extractDeps "libraryToolDepends";
+  executableToolDepends = extractDeps "executableToolDepends";
   inherit src;
 }

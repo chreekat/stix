@@ -1,17 +1,19 @@
 # Test suite for parse-lock.nix
 #
-# Run with: nix-instantiate --eval nix/tests/parse-lock-test.nix --strict
-# Should output: true (all tests passed)
+# Run with: nix-build nix/tests/parse-lock-test.nix
+# (requires IFD to run yq for YAML parsing)
 #
 # Uses assert expressions - if any assertion fails, Nix will error out
 # with a message showing which assertion failed.
 
 let
-  parseLock = import ../parse-lock.nix;
+  pkgs = import <nixpkgs> { };
+
+  parseLock = pkgs.callPackage ../parse-lock.nix { };
 
   # Test fixture
   lockData = parseLock {
-    lockFile = ./fixtures/minimal-lock.json;
+    lockFile = ./fixtures/minimal-lock.yaml;
   };
 
   # Helper: check equality with a descriptive error
@@ -101,6 +103,11 @@ let
 
   allTests = snapshotTests ++ packageCountTests ++ configuratorPgTests ++ fuzzysetTests;
 
+  allPassed = builtins.all (x: x) allTests;
+
 in
-# All tests must be true; if any threw, we won't get here
-builtins.all (x: x) allTests
+# Create a derivation that only succeeds if all tests pass
+pkgs.runCommand "parse-lock-tests" { } ''
+  ${if allPassed then "" else builtins.throw "Tests failed"}
+  echo "All parse-lock tests passed!" > $out
+''

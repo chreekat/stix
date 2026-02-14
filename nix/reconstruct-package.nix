@@ -1,5 +1,5 @@
 # reconstruct-package.nix
-#    :: { fetchurl, runCommand, haskellPackages }
+#    :: { runCommand, python3 }
 #    -> { treeSha256 :: String, name :: String? }
 #    -> Derivation
 #
@@ -7,19 +7,17 @@
 #
 # Given a pantry tree SHA256, this:
 # 1. Fetches the tree blob from Casa (FOD)
-# 2. Parses it using parse-pantry-tree to get the file manifest
+# 2. Parses it using parse-pantry-tree.py to get the file manifest
 # 3. Uses IFD to read the manifest into Nix
 # 4. Fetches each file blob from Casa (FOD per file)
 # 5. Assembles everything into a source directory
 #
 # IFD USAGE (to be eliminated with RFC 92):
-# - callCabal2nix: parses .cabal file at eval time
 # - builtins.readFile treeJson: reads parsed manifest at eval time
 #
 {
-  fetchurl,
   runCommand,
-  haskellPackages,
+  python3,
 }:
 
 {
@@ -28,18 +26,21 @@
 }:
 
 let
-  fetchCasaBlob = import ./fetch-casa-blob.nix { inherit fetchurl; };
+  fetchCasaBlob = import ./fetch-casa-blob.nix;
 
   # Step 1: Fetch the tree blob
   treeBlob = fetchCasaBlob { sha256 = treeSha256; };
 
-  # Step 2: Parse the tree blob to JSON
-  # NOTE: callCabal2nix uses IFD (reads .cabal at eval time)
-  parsePantryTree = haskellPackages.callCabal2nix "stack-lock" ./.. { };
-
-  treeJson = runCommand "tree-manifest-${builtins.substring 0 12 treeSha256}.json" { } ''
-    ${parsePantryTree}/bin/parse-pantry-tree < ${treeBlob} > $out
-  '';
+  # Step 2: Parse the tree blob to JSON using Python script
+  # The script is stable (no compilation), so tree-manifests won't rebuild unnecessarily
+  treeJson =
+    runCommand "tree-manifest-${builtins.substring 0 12 treeSha256}.json"
+      {
+        nativeBuildInputs = [ python3 ];
+      }
+      ''
+        python3 ${./parse-pantry-tree.py} < ${treeBlob} > $out
+      '';
 
   # Step 3: IFD - read the JSON manifest into Nix
   manifest = builtins.fromJSON (builtins.readFile treeJson);

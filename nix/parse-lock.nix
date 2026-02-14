@@ -1,5 +1,6 @@
 # parse-lock.nix
-#    :: { lockFile :: Path }
+#    :: { runCommand, yq-go }
+#    -> { lockFile :: Path }
 #    -> { snapshot :: { url :: String, sha256 :: String, size :: Int }
 #       , packages :: [ { name :: String
 #                       , version :: String
@@ -10,15 +11,31 @@
 #                       } ]
 #       }
 #
-# Parse a stack.yaml.lock JSON file and extract structured data.
+# Parse a stack.yaml.lock file (YAML) and extract structured data.
+#
+# IFD USAGE (to be eliminated with RFC 92):
+# - Runs yq to convert YAML to JSON
+# - Reads the resulting JSON at eval time
+#
+{ runCommand, yq-go }:
 
 { lockFile }:
 
 let
-  lock = builtins.fromJSON (builtins.readFile lockFile);
+  # Convert YAML to JSON using yq (IFD)
+  lockJson =
+    runCommand "stack-lock.json"
+      {
+        nativeBuildInputs = [ yq-go ];
+      }
+      ''
+        yq -o=json < ${lockFile} > $out
+      '';
+
+  lock = builtins.fromJSON (builtins.readFile lockJson);
 
   # ---------------------------------------------------------------
-  # String utilities (Nix has limited string manipulation)
+  # String utilities for parsing hackage strings
   # ---------------------------------------------------------------
 
   # Split a string by a delimiter (single character)
@@ -54,20 +71,17 @@ let
       "9"
     ];
 
-  # Split "name-version" where version starts with a digit after the last applicable hyphen.
+  # Split "name-version" where version starts with a digit
   # e.g., "configurator-pg-0.2.11" -> { name = "configurator-pg"; version = "0.2.11"; }
-  # e.g., "fuzzyset-0.2.4" -> { name = "fuzzyset"; version = "0.2.4"; }
   splitNameVersion =
     str:
     let
       parts = split "-" str;
       len = builtins.length parts;
-
-      # Find the index where version starts (first part that begins with a digit)
       findVersionStart =
         idx:
         if idx >= len then
-          len # No version found, shouldn't happen
+          len
         else
           let
             part = builtins.elemAt parts idx;
@@ -76,7 +90,6 @@ let
             idx
           else
             findVersionStart (idx + 1);
-
       versionStartIdx = findVersionStart 0;
       nameParts = builtins.genList (i: builtins.elemAt parts i) versionStartIdx;
       versionParts = builtins.genList (i: builtins.elemAt parts (versionStartIdx + i)) (
@@ -89,20 +102,14 @@ let
     };
 
   # Parse a hackage string like "configurator-pg-0.2.11@sha256:abc123,2850"
-  # Returns { name, version, cabalSha256, cabalSize }
   parseHackage =
     hackageStr:
     let
-      # Split on "@"
       atParts = split "@" hackageStr;
       nameVersionStr = builtins.elemAt atParts 0;
-      hashSizeStr = builtins.elemAt atParts 1; # "sha256:abc123,2850"
-
-      # Parse name and version
+      hashSizeStr = builtins.elemAt atParts 1;
       nv = splitNameVersion nameVersionStr;
-
-      # Parse "sha256:abc123,2850"
-      afterSha256 = builtins.elemAt (split ":" hashSizeStr) 1; # "abc123,2850"
+      afterSha256 = builtins.elemAt (split ":" hashSizeStr) 1;
       hashSizeParts = split "," afterSha256;
       cabalSha256 = builtins.elemAt hashSizeParts 0;
       cabalSize = builtins.fromJSON (builtins.elemAt hashSizeParts 1);
@@ -125,7 +132,7 @@ let
   };
 
   # ---------------------------------------------------------------
-  # Parse packages
+  # Parse packages (extra-deps)
   # ---------------------------------------------------------------
 
   parsePackage =
@@ -145,7 +152,7 @@ let
       treeSize = pantryTree.size;
     };
 
-  packages = map parsePackage lock.packages;
+  packages = map parsePackage (lock.packages or [ ]);
 
 in
 {

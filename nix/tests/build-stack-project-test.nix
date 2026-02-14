@@ -12,11 +12,14 @@ let
 
   # Build the with-extra-dep test fixture
   # This project depends on configurator-pg which is an extra-dep
-  withExtraDepProject = buildStackProjectFromLock {
+  # Returns an attrset of packages (in this case, just one)
+  builtPackages = buildStackProjectFromLock {
     src = ../../tests/fixtures/with-extra-dep;
-    lockFile = ../../tests/fixtures/with-extra-dep/stack-lock.json;
-    name = "with-extra-dep";
+    lockFile = ../../tests/fixtures/with-extra-dep/stack.yaml.lock;
   };
+
+  # Get the single package from the attrset
+  withExtraDepProject = builtPackages.with-extra-dep;
 
   # Test derivation that verifies the build succeeded
   testDrv = pkgs.runCommand "test-build-stack-project" { } ''
