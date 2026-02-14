@@ -1,0 +1,35 @@
+# Template for dynamically generated build derivation
+# @COREUTILS@ and @FILES@ are substituted by the planner
+let
+  coreutils = "@COREUTILS@";
+  bash = coreutils + "/bin/bash";
+  mkdir = coreutils + "/bin/mkdir";
+  cp = coreutils + "/bin/cp";
+
+  files = [
+@FILES@
+  ];
+
+  # Fetch each file blob from Casa
+  fetchedFiles = map (f: {
+    inherit (f) path;
+    blob = builtins.fetchurl {
+      url = "https://casa.stackage.org/" + f.sha256;
+      sha256 = f.sha256;
+    };
+  }) files;
+
+  # Build copy commands
+  copyCmd = f:
+    let dir = builtins.dirOf f.path;
+    in (if dir == "." then "" else mkdir + " -p $out/" + dir + " && ")
+       + cp + " " + f.blob + " $out/" + f.path;
+
+  copyCommands = builtins.concatStringsSep "\n" (map copyCmd fetchedFiles);
+
+in builtins.derivation {
+  name = "configurator-pg-build";
+  system = "x86_64-linux";
+  builder = bash;
+  args = [ "-c" (mkdir + " -p $out && " + copyCommands + " && echo 'Source assembled'") ];
+}
