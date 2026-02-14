@@ -81,9 +81,13 @@ repl-nix:
 test-rfc92-poc:
     nix-build nix/rfc92/proof-of-concept.nix -A default
 
-# Test RFC 92 single package validation (requires ca-derivations, dynamic-derivations, recursive-nix)
+# Test RFC 92 single package validation - source assembly (requires ca-derivations, dynamic-derivations, recursive-nix)
 test-rfc92-validate:
     nix-build nix/rfc92/validate-single-package.nix -A result
+
+# Test RFC 92 compile validation - full GHC build (requires ca-derivations, dynamic-derivations, recursive-nix)
+test-rfc92-compile:
+    nix-build nix/rfc92/validate-compile.nix -A result
 
 # Test RFC 92 stack builder (requires ca-derivations, dynamic-derivations, recursive-nix)
 test-rfc92:

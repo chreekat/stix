@@ -1,0 +1,67 @@
+# Auto-generated build derivation with GHC compilation
+let
+  coreutils = builtins.storePath "@COREUTILS@";
+  curl = builtins.storePath "@CURL@";
+  cacert = builtins.storePath "@CACERT@";
+  ghc = builtins.storePath "@GHC@";
+  bash = builtins.storePath "@BASH@";
+
+  fetchCasaBlob = sha256: builtins.derivation {
+    name = "casa-" + sha256;
+    system = "x86_64-linux";
+    builder = "/bin/sh";
+    args = [ "-c" (curl + "/bin/curl --fail --silent --show-error -L -o $out https://casa.stackage.org/" + sha256) ];
+    outputHash = sha256;
+    outputHashMode = "flat";
+    outputHashAlgo = "sha256";
+    SSL_CERT_FILE = cacert + "/etc/ssl/certs/ca-bundle.crt";
+    impureEnvVars = [];
+  };
+
+@BLOBS@
+
+  files = [
+@FILES@
+  ];
+
+  # Assemble source and compile
+  assembleAndBuild = let
+    copyCmd = f:
+      let dir = builtins.dirOf f.path;
+      in (if dir == "." then "" else "mkdir -p src/" + dir + " && ")
+         + "cp " + blobs.${f.sha256} + " src/" + f.path;
+    copyAll = builtins.concatStringsSep " && " (map copyCmd files);
+  in ''
+    set -e
+    export PATH=${ghc}/bin:${coreutils}/bin:$PATH
+
+    echo "=== Assembling source ==="
+    mkdir -p src
+    ${copyAll}
+
+    echo "=== Compiling with GHC ==="
+    cd src
+    ghc --version
+
+    echo "Compiling Setup.hs..."
+    ghc --make Setup.hs -o Setup
+
+    echo "Running ./Setup configure..."
+    mkdir -p $out/lib/package.conf.d
+    ./Setup configure --prefix=$out --package-db=$out/lib/package.conf.d
+
+    echo "Running ./Setup build..."
+    ./Setup build
+
+    echo "Running ./Setup install..."
+    ./Setup install
+
+    echo "=== Build complete ==="
+  '';
+
+in builtins.derivation {
+  name = "configurator-pg-compiled";
+  system = "x86_64-linux";
+  builder = bash + "/bin/bash";
+  args = [ "-c" assembleAndBuild ];
+}
