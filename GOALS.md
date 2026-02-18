@@ -24,6 +24,29 @@ Changing the project source should rebuild only the project, not dependencies.
 
 ---
 
+## Why Casa?
+
+stix fetches package sources from [Casa](https://casa.stackage.org) (Content-Addressable Storage Archive), not Hackage tarballs. This is a deliberate choice.
+
+**The lock file already speaks Casa.** Every package in `stack.yaml.lock` has a `pantry-tree` hash — a reference to a Casa blob that lists all files in that package with their SHA256 hashes. This is Stack's native format.
+
+If we used Hackage tarballs instead, we'd need to either:
+1. Maintain a separate mapping of package versions → tarball hashes (duplicating `all-cabal-hashes`)
+2. Or compute hashes at build time (requiring IFD or network access)
+
+Casa sidesteps this entirely. The lock file is self-contained: it has all the hashes we need to fetch every file as a Nix fixed-output derivation.
+
+**Comparison with nixpkgs:**
+
+nixpkgs uses `all-cabal-hashes` + `hackage2nix` to pre-generate 751K lines of `hackage-packages.nix` offline. This works, but:
+- It's a separate source of truth from the lock file
+- Version skew is possible between nixpkgs and your lock file
+- Maintenance burden on nixpkgs maintainers
+
+For stix, Casa means the lock file is the *only* source of truth. No external hash database, no version skew, no maintenance burden.
+
+---
+
 ## Current State vs Goals
 
 | Aspect | Current Implementation | Goal |

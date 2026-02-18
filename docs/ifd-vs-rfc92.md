@@ -242,6 +242,33 @@ nix.settings.experimental-features = [
 ];
 ```
 
+## Known Limitations of RFC 92 Approach
+
+### Cannot import nixpkgs inside recursive-nix
+
+When the planner runs `nix-instantiate` inside the recursive-nix sandbox, it cannot `import <nixpkgs>` because:
+
+1. Evaluating nixpkgs creates derivations for stdenv, etc.
+2. These derivation paths already exist in the Nix store (mounted read-only in sandbox)
+3. `nix-instantiate` fails with "store path already exists in the sandbox"
+
+**Implication**: We cannot use `haskellPackages.mkDerivation` or `callCabal2nix` inside the planner. Instead, we use `builtins.derivation` directly and run `Setup.hs` manually.
+
+This means the RFC 92 builder is simpler than the nixpkgs Haskell builder:
+- ✅ Compiles packages correctly
+- ❌ No automatic Haddock generation
+- ❌ No test running
+- ❌ No pkgconfig/system library detection
+- ❌ No nixpkgs-specific patches
+
+For most stack projects, this is fine since stack.yaml.lock pins exact versions.
+
+### Workarounds being explored
+
+1. **Pre-compute builder at eval time**: Create the mkDerivation structure at eval time, pass only the builder script and dependencies to the planner
+2. **Use separate Nix store**: Run `nix-instantiate --store /tmp/store` to avoid conflicts
+3. **Generate JSON, not Nix**: Have the planner output JSON, then use it at eval time (but this is essentially IFD)
+
 ## References
 
 - [RFC 92: Plan Dynamism](https://github.com/NixOS/rfcs/pull/92)
