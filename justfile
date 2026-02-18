@@ -76,30 +76,3 @@ repl:
 # Start a nix repl with the parser loaded
 repl-nix:
     nix repl --expr 'let parseLock = import ./nix/parse-lock.nix; in { inherit parseLock; }'
-
-# Test RFC 92 dynamic derivations proof of concept
-test-rfc92-poc:
-    nix-build nix/rfc92/proof-of-concept.nix -A default
-
-# Test RFC 92 single package validation - source assembly (requires ca-derivations, dynamic-derivations, recursive-nix)
-test-rfc92-validate:
-    nix-build nix/rfc92/validate-single-package.nix -A result
-
-# Test RFC 92 compile validation - full GHC build (requires ca-derivations, dynamic-derivations, recursive-nix)
-test-rfc92-compile:
-    nix-build nix/rfc92/validate-compile.nix -A result
-
-# Test RFC 92 full project build - extra-deps + local packages (requires ca-derivations, dynamic-derivations, recursive-nix)
-test-rfc92-full:
-    nix-build nix/rfc92/build-full-project.nix -A result
-
-# Test RFC 92 minimal project (no extra-deps)
-test-rfc92-minimal:
-    nix-build nix/rfc92/test-minimal.nix -A result
-
-# Run all RFC 92 tests
-test-rfc92-all: test-rfc92-minimal test-rfc92-full
-
-# Test RFC 92 stack builder (requires ca-derivations, dynamic-derivations, recursive-nix)
-test-rfc92:
-    nix-build nix/rfc92/build-stack-project.nix -A default
