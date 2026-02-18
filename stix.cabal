@@ -1,5 +1,5 @@
 cabal-version: 2.4
-name:          stack-lock
+name:          stix
 version:       0.1.0.0
 synopsis:      Parse Stack lock files and Pantry tree blobs for Nix integration
 license:       BSD-3-Clause
@@ -19,7 +19,7 @@ executable parse-pantry-tree
   build-depends:
     base,
     bytestring,
-    stack-lock,
+    stix,
   default-language: GHC2021
 
 test-suite tests
@@ -30,7 +30,7 @@ test-suite tests
     base,
     bytestring,
     filepath,
-    stack-lock,
+    stix,
     tasty,
     tasty-hunit,
   default-language: GHC2021

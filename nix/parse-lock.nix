@@ -24,7 +24,7 @@
 let
   # Convert YAML to JSON using yq (IFD)
   lockJson =
-    runCommand "stack-lock.json"
+    runCommand "stix-lock.json"
       {
         nativeBuildInputs = [ yq-go ];
       }

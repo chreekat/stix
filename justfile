@@ -1,4 +1,4 @@
-# stack-lock justfile
+# stix justfile
 # Run `just` to see available recipes
 
 # Default: run all tests
@@ -71,7 +71,7 @@ fmt-check-nix:
 
 # Start a cabal repl with the library
 repl:
-    cabal repl stack-lock
+    cabal repl stix
 
 # Start a nix repl with the parser loaded
 repl-nix:
@@ -88,6 +88,17 @@ test-rfc92-validate:
 # Test RFC 92 compile validation - full GHC build (requires ca-derivations, dynamic-derivations, recursive-nix)
 test-rfc92-compile:
     nix-build nix/rfc92/validate-compile.nix -A result
+
+# Test RFC 92 full project build - extra-deps + local packages (requires ca-derivations, dynamic-derivations, recursive-nix)
+test-rfc92-full:
+    nix-build nix/rfc92/build-full-project.nix -A result
+
+# Test RFC 92 minimal project (no extra-deps)
+test-rfc92-minimal:
+    nix-build nix/rfc92/test-minimal.nix -A result
+
+# Run all RFC 92 tests
+test-rfc92-all: test-rfc92-minimal test-rfc92-full
 
 # Test RFC 92 stack builder (requires ca-derivations, dynamic-derivations, recursive-nix)
 test-rfc92:
